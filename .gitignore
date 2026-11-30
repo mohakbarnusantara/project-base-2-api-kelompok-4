@@ -1,0 +1,4 @@
+node_modules/
+.env
+data/pengguna.json
+data/kunci-api.json

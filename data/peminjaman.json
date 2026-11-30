@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "bookId": 1,
+    "userId": 2,
+    "borrowerName": "Moh Akbar Nusantara",
+    "borrowDate": "2026-11-28",
+    "dueDate": "2026-12-05",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "returned",
+    "returnDate": "2026-11-30"
+  },
+  {
+    "id": 2,
+    "bookId": 1,
+    "userId": 2,
+    "borrowerName": "Moh Akbar Nusantara",
+    "borrowDate": "2026-11-30",
+    "dueDate": "2026-12-07",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "borrowed"
+  },
+  {
+    "id": 3,
+    "bookId": 3,
+    "userId": 2,
+    "borrowerName": "Moh Akbar Nusantara",
+    "borrowDate": "2026-11-30",
+    "dueDate": "2026-12-07",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "borrowed"
+  },
+  {
+    "id": 4,
+    "bookId": 2,
+    "userId": 1,
+    "borrowerName": "Pustakawan Utama Perpusda",
+    "borrowDate": "2026-11-30",
+    "dueDate": "2026-12-07",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "borrowed"
+  }
+]

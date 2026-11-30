@@ -1,0 +1,12 @@
+{
+  "name": "projek-api-kelompok-4",
+  "version": "1.0.0",
+  "description": "API Layanan Katalog & Peminjaman Buku — Dinas Perpustakaan dan Kearsipan Provinsi Sulawesi Tengah (Perpusda Sulteng)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "author": "Kelompok 4 - Rekayasa API Universitas Tadulako",
+  "license": "ISC"
+}

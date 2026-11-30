@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "isbn": "9789794613344",
+    "title": "Sejarah dan Kebudayaan Kaili di Lembah Palu",
+    "author": "Masyhuddin Masyuda",
+    "category": "Koleksi Deposit Sulteng",
+    "shelf": "Lt. 2 - Rak Referensi Daerah",
+    "totalStock": 5,
+    "availableStock": 4
+  },
+  {
+    "id": 2,
+    "isbn": "9786020332956",
+    "title": "Misteri Megalitikum Taman Nasional Lore Lindu",
+    "author": "Iksam Djorimi",
+    "category": "Arkeologi & Sejarah",
+    "shelf": "Lt. 2 - Rak Budaya Nusantara",
+    "totalStock": 3,
+    "availableStock": 2
+  },
+  {
+    "id": 3,
+    "isbn": "9786024246945",
+    "title": "Laut Biru Kepulauan Togean dan Ekosistem Teluk Tomini",
+    "author": "Rizka Ardiansyah",
+    "category": "Sains & Lingkungan",
+    "shelf": "Lt. 1 - Rak Umum Sains",
+    "totalStock": 4,
+    "availableStock": 3
+  },
+  {
+    "id": 4,
+    "isbn": "9780201616224",
+    "title": "The Pragmatic Programmer",
+    "author": "Andrew Hunt, Dave Thomas",
+    "category": "Rekayasa Perangkat Lunak",
+    "shelf": "Lt. 1 - Rak Komputer & Pemrograman",
+    "totalStock": 3,
+    "availableStock": 3
+  }
+]
