@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const { buildSchema, graphql } = require('graphql');
 
 // ---------- konfigurasi & konstanta ----------
 const PORT = 3000;
@@ -953,6 +954,181 @@ async function hapusPeminjamanV2(req, res, id) {
   res.end();
 }
 
+// ---------- graphql: schema ----------
+const schema = buildSchema(`
+  type Inventory {
+    shelf: String!
+    totalStock: Int!
+    availableStock: Int!
+  }
+
+  type ExternalMetadata {
+    source: String
+    found: Boolean
+    isbn: String
+    title: String
+    authors: [String]
+    publisher: String
+    publishDate: String
+    numberOfPages: Int
+    infoUrl: String
+    note: String
+  }
+
+  type Book {
+    id: ID!
+    isbn: String!
+    title: String!
+    author: String!
+    category: String!
+    shelf: String!
+    totalStock: Int!
+    availableStock: Int!
+    inventory: Inventory!
+    loans: [Loan]
+    externalMetadata: ExternalMetadata
+  }
+
+  type Loan {
+    id: ID!
+    bookId: Int!
+    userId: Int!
+    borrowerName: String!
+    borrowDate: String!
+    dueDate: String!
+    returnDate: String
+    holidayAdjusted: Boolean!
+    holidayNote: String
+    status: String!
+    book: Book
+  }
+
+  type Query {
+    books(title: String, isbn: String, category: String): [Book]
+    book(id: ID!): Book
+    loans: [Loan]
+  }
+
+  type Mutation {
+    createLoan(bookId: ID!): Loan
+    addBook(
+      isbn: String!
+      title: String
+      author: String
+      category: String!
+      shelf: String!
+      totalStock: Int!
+    ): Book
+  }
+`);
+
+// ---------- graphql: fungsi pelengkap (related data) ----------
+function saringPeminjamanUntukPengguna(daftarPeminjaman, pengguna) {
+  if (pengguna.role === 'admin') {
+    return daftarPeminjaman;
+  }
+  return daftarPeminjaman.filter((p) => p.userId === Number(pengguna.sub));
+}
+
+function lengkapiPeminjaman(pinjam) {
+  return {
+    ...pinjam,
+    book: async () => {
+      console.log(`  resolver Loan.book dijalankan untuk bookId: ${pinjam.bookId}`);
+      const daftarBuku = await bacaDataBuku();
+      const buku = daftarBuku.find((b) => b.id === pinjam.bookId);
+      return buku ? lengkapiBuku(buku) : null;
+    }
+  };
+}
+
+function lengkapiBuku(buku) {
+  return {
+    ...buku,
+    inventory: {
+      shelf: buku.shelf,
+      totalStock: buku.totalStock,
+      availableStock: buku.availableStock
+    },
+    loans: async (_args, context) => {
+      const pengguna = wajibPeran(context.pengguna, ['admin', 'member']);
+      console.log(`  resolver Book.loans dijalankan untuk buku: ${buku.title}`);
+      const daftarPeminjaman = await bacaDataPeminjaman();
+      const milikBuku = daftarPeminjaman.filter((p) => p.bookId === buku.id);
+      return saringPeminjamanUntukPengguna(milikBuku, pengguna).map(lengkapiPeminjaman);
+    },
+    externalMetadata: async () => {
+      console.log(`  resolver Book.externalMetadata dijalankan untuk ISBN: ${buku.isbn}`);
+      return ambilMetadataOpenLibrary(buku.isbn);
+    }
+  };
+}
+
+// ---------- graphql: resolver ----------
+const resolver = {};
+
+resolver.books = async (args) => {
+  const daftarBuku = await bacaDataBuku();
+  const tersaring = saringKoleksiBuku(daftarBuku, {
+    title: args.title,
+    isbn: args.isbn,
+    category: args.category
+  });
+  return tersaring.map(lengkapiBuku);
+};
+
+resolver.book = async (args) => {
+  const daftarBuku = await bacaDataBuku();
+  const buku = daftarBuku.find((b) => b.id === Number(args.id));
+  if (!buku) {
+    throw new Error(`Buku dengan id ${args.id} tidak ditemukan`);
+  }
+  return lengkapiBuku(buku);
+};
+
+resolver.loans = async (_args, context) => {
+  const pengguna = wajibPeran(context.pengguna, ['admin', 'member']);
+  const daftarPeminjaman = await bacaDataPeminjaman();
+  return saringPeminjamanUntukPengguna(daftarPeminjaman, pengguna).map(lengkapiPeminjaman);
+};
+
+resolver.createLoan = async (args, context) => {
+  const pengguna = wajibPeran(context.pengguna, ['admin', 'member']);
+  const pinjamBaru = await tambahDataPeminjaman({ bookId: Number(args.bookId) }, pengguna);
+  return lengkapiPeminjaman(pinjamBaru);
+};
+
+resolver.addBook = async (args, context) => {
+  wajibPeran(context.pengguna, ['admin']);
+  const bukuBaru = await tambahDataBuku(args);
+  return lengkapiBuku(bukuBaru);
+};
+
+// ---------- graphql: handler ----------
+async function tanganiGraphQL(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return kirimError(res, 405, 'Endpoint /graphql hanya menerima method POST');
+  }
+
+  const pengguna = bacaPengguna(req);
+  const body = await bacaBody(req);
+  if (body === null || typeof body !== 'object' || typeof body.query !== 'string') {
+    return kirimError(res, 400, 'Body harus berupa JSON yang memiliki field query');
+  }
+
+  const hasil = await graphql({
+    schema: schema,
+    source: body.query,
+    rootValue: resolver,
+    contextValue: { pengguna: pengguna },
+    variableValues: body.variables,
+    operationName: body.operationName
+  });
+
+  kirimJSON(res, 200, hasil);
+}
+
 // ---------- router ----------
 async function router(req, res) {
   const url = new URL(req.url, 'http://localhost');
@@ -963,6 +1139,10 @@ async function router(req, res) {
 
   if (segmen[0] === 'login' && segmen.length === 1) {
     return tanganiLogin(req, res);
+  }
+
+  if (segmen[0] === 'graphql' && segmen.length === 1) {
+    return tanganiGraphQL(req, res);
   }
 
   // Seluruh endpoint REST wajib diawali versi /v1 atau /v2

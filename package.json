@@ -1,12 +1,23 @@
 {
   "name": "projek-api-kelompok-4",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "API Layanan Katalog & Peminjaman Buku — Dinas Perpustakaan dan Kearsipan Provinsi Sulawesi Tengah (Perpusda Sulteng)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "start": "node --env-file=.env server.js",
+    "dev": "node --watch --env-file=.env server.js",
+    "client": "node client-konsol.js"
   },
+  "keywords": [
+    "perpusda-sulteng",
+    "rest-api",
+    "graphql",
+    "openapi",
+    "nodejs"
+  ],
   "author": "Kelompok 4 - Rekayasa API Universitas Tadulako",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "graphql": "^16.15.0"
+  }
 }
