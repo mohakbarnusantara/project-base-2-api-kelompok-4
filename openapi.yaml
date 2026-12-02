@@ -1,0 +1,747 @@
+openapi: 3.0.3
+info:
+  title: API Layanan Katalog & Peminjaman Buku — Perpusda Sulawesi Tengah
+  version: 2.0.0
+  description: >-
+    Dokumentasi kontrak REST API Dinas Perpustakaan dan Kearsipan Provinsi
+    Sulawesi Tengah (Perpusda Sulteng), Jl. Bantilan, Kota Palu. Seluruh
+    request wajib menyertakan header x-api-key. Operasi transaksi peminjaman
+    dan pengelolaan katalog memerlukan Bearer Token JWT (HS256) dari endpoint
+    /login sesuai hak akses role (admin atau member). Versi lama /v1 tetap
+    dilayani dalam masa transisi hingga 30 Juni 2027. Disusun oleh Kelompok 4
+    — Mata Kuliah Rekayasa API (F09252013), Universitas Tadulako.
+servers:
+  - url: http://localhost:3000
+    description: Server pengembangan lokal Perpusda Sulteng
+tags:
+  - name: Auth
+    description: Autentikasi pengguna dan pembuatan token JWT
+  - name: Books v2
+    description: Pengelolaan katalog buku versi terbaru beserta metadata Open Library dan status layanan Nager.Date
+  - name: Loans v2
+    description: Transaksi peminjaman dan pengembalian buku dengan penyesuaian hari libur nasional
+  - name: Books v1 (Deprecated)
+    description: Katalog buku versi lama (flat JSON), dilayani hingga 30 Juni 2027
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /login:
+    post:
+      tags: [Auth]
+      summary: Login pengguna untuk memperoleh token JWT
+      description: Memvalidasi username dan password menggunakan scrypt hash lalu menerbitkan token JWT HS256 yang berlaku 3600 detik.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil dan token diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+
+  /v2/books:
+    get:
+      tags: [Books v2]
+      summary: Membaca daftar katalog buku versi v2
+      description: >-
+        Mengembalikan daftar buku terbungkus informasi institusi dan status
+        hari layanan dari Nager.Date API. Apabila pencarian spesifik parameter
+        isbn tidak ditemukan di rak lokal, server menyertakan field
+        openLibraryReference dari Open Library API.
+      parameters:
+        - name: title
+          in: query
+          required: false
+          description: Pencarian parsial (case-insensitive) berdasarkan judul buku
+          schema:
+            type: string
+          example: kaili
+        - name: isbn
+          in: query
+          required: false
+          description: Pencarian spesifik berdasarkan nomor ISBN-10 atau ISBN-13
+          schema:
+            type: string
+          example: '9789794613344'
+        - name: category
+          in: query
+          required: false
+          description: Penyaringan koleksi berdasarkan nama kategori
+          schema:
+            type: string
+          example: Koleksi Deposit Sulteng
+      responses:
+        '200':
+          description: Daftar koleksi buku beserta status hari layanan perpustakaan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookListV2Response'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+    post:
+      tags: [Books v2]
+      summary: Menambah koleksi buku baru (khusus admin)
+      description: >-
+        Menambahkan buku baru ke katalog. Field author dan title (apabila
+        dikosongkan) akan diisi otomatis dari Open Library berdasarkan isbn.
+        Jika isbn tidak ditemukan di Open Library dan title kosong, server
+        menolak dengan status 400.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookInput'
+      responses:
+        '201':
+          description: Buku baru berhasil ditambahkan ke katalog
+          headers:
+            Location:
+              description: Alamat URI resource buku yang baru dibuat
+              schema:
+                type: string
+                example: /v2/books/4
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookV2'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+
+  /v2/books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Nomor ID unik buku (bilangan bulat positif)
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+    get:
+      tags: [Books v2]
+      summary: Membaca detail satu buku versi v2
+      responses:
+        '200':
+          description: Detail buku diperkaya externalMetadata dari Open Library
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookV2'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+    put:
+      tags: [Books v2]
+      summary: Memperbarui data buku (khusus admin)
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookInput'
+      responses:
+        '200':
+          description: Data buku berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookV2'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+    delete:
+      tags: [Books v2]
+      summary: Menghapus buku dari katalog (khusus admin)
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      responses:
+        '204':
+          description: Buku berhasil dihapus tanpa body response
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+
+  /v2/loans:
+    get:
+      tags: [Loans v2]
+      summary: Membaca daftar transaksi peminjaman buku
+      description: Pengguna ber-role admin melihat seluruh transaksi peminjaman, sedangkan member hanya melihat transaksi miliknya sendiri.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Menyaring transaksi berdasarkan status peminjaman
+          schema:
+            type: string
+            enum: [borrowed, returned]
+          example: borrowed
+      responses:
+        '200':
+          description: Daftar transaksi peminjaman buku
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+    post:
+      tags: [Loans v2]
+      summary: Mengajukan peminjaman buku baru (admin & member)
+      description: >-
+        Mengurangi availableStock buku sebanyak 1 dan menghitung dueDate (+7
+        hari) dengan menggeser otomatis apabila jatuh pada hari Minggu atau
+        hari libur nasional Indonesia berdasarkan Nager.Date API.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanCreateInput'
+      responses:
+        '201':
+          description: Transaksi peminjaman berhasil dibuat
+          headers:
+            Location:
+              description: Alamat URI transaksi peminjaman yang baru dibuat
+              schema:
+                type: string
+                example: /v2/loans/2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+
+  /v2/loans/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Nomor ID transaksi peminjaman (bilangan bulat positif)
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+    get:
+      tags: [Loans v2]
+      summary: Membaca detail satu transaksi peminjaman
+      description: Pengguna member akan ditolak dengan status 403 apabila mencoba membuka transaksi milik pemustaka lain.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      responses:
+        '200':
+          description: Detail transaksi peminjaman
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+    put:
+      tags: [Loans v2]
+      summary: Verifikasi pengembalian buku (khusus admin)
+      description: Mengubah status transaksi menjadi returned, mencatat returnDate, dan mengembalikan availableStock buku sebanyak +1.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanReturnInput'
+      responses:
+        '200':
+          description: Pengembalian buku berhasil diverifikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+    delete:
+      tags: [Loans v2]
+      summary: Menghapus data transaksi peminjaman (khusus admin)
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      responses:
+        '204':
+          description: Transaksi peminjaman berhasil dihapus tanpa body response
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '403':
+          $ref: '#/components/responses/TidakBerhak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+
+  /v1/books:
+    get:
+      tags: [Books v1 (Deprecated)]
+      summary: Membaca daftar buku (versi lama — deprecated)
+      description: >-
+        Versi lama dengan struktur JSON flat (field stock tunggal). Layanan ini
+        akan dihentikan pada 30 Juni 2027 (header Sunset disertakan pada setiap
+        response). Silakan bermigrasi ke endpoint /v2/books.
+      deprecated: true
+      parameters:
+        - name: title
+          in: query
+          required: false
+          description: Pencarian parsial berdasarkan judul buku
+          schema:
+            type: string
+        - name: isbn
+          in: query
+          required: false
+          description: Pencarian spesifik berdasarkan nomor ISBN
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          description: Penyaringan berdasarkan kategori buku
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daftar buku dengan format flat v1 beserta header Sunset
+          headers:
+            Sunset:
+              description: Tanggal penghentian resmi layanan API versi v1
+              schema:
+                type: string
+                example: 'Wed, 30 Jun 2027 00:00:00 GMT'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookV1'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+
+  /v1/books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Nomor ID unik buku (bilangan bulat positif)
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+    get:
+      tags: [Books v1 (Deprecated)]
+      summary: Membaca detail satu buku (versi lama — deprecated)
+      description: >-
+        Versi lama dengan struktur JSON flat. Layanan ini akan dihentikan pada
+        30 Juni 2027. Silakan bermigrasi ke endpoint /v2/books/{id}.
+      deprecated: true
+      responses:
+        '200':
+          description: Detail buku dengan format flat v1 beserta header Sunset
+          headers:
+            Sunset:
+              description: Tanggal penghentian resmi layanan API versi v1
+              schema:
+                type: string
+                example: 'Wed, 30 Jun 2027 00:00:00 GMT'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookV1'
+        '400':
+          $ref: '#/components/responses/TidakValid'
+        '401':
+          $ref: '#/components/responses/TidakDikenali'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Kunci identitas aplikasi client yang terdaftar pada data/kunci-api.json
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT HS256 yang diperoleh melalui endpoint POST /login
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: pustakawan1
+        password:
+          type: string
+          example: sulteng2026
+
+    LoginResponse:
+      type: object
+      required: [token, tokenType, expiresIn]
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidXNlcm5hbWUiOiJwdXN0YWthd2FuMSIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc5NjA1NjAwMH0.ttd_hmac_sha256
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 3600
+
+    ServiceStatus:
+      type: object
+      required: [date, timezone, isOpen, isSunday, isNationalHoliday, source, note]
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-30'
+        timezone:
+          type: string
+          example: Asia/Makassar (WITA)
+        isOpen:
+          type: boolean
+          example: true
+        isSunday:
+          type: boolean
+          example: false
+        isNationalHoliday:
+          type: boolean
+          example: false
+        holidayName:
+          type: string
+          nullable: true
+          example: null
+        source:
+          type: string
+          example: Nager.Date Public Holiday API
+        note:
+          type: string
+          example: 'Buka layanan normal Perpusda Sulteng (08.00 - 16.00 WITA)'
+
+    Inventory:
+      type: object
+      required: [shelf, totalStock, availableStock]
+      properties:
+        shelf:
+          type: string
+          example: Lt. 2 - Rak Referensi Daerah
+        totalStock:
+          type: integer
+          minimum: 1
+          example: 5
+        availableStock:
+          type: integer
+          minimum: 0
+          example: 4
+
+    ExternalMetadata:
+      type: object
+      required: [source, found, isbn, authors, note]
+      properties:
+        source:
+          type: string
+          example: Open Library
+        found:
+          type: boolean
+          example: true
+        isbn:
+          type: string
+          example: '9780140328721'
+        title:
+          type: string
+          nullable: true
+          example: Fantastic Mr. Fox
+        authors:
+          type: array
+          items:
+            type: string
+          example: [Roald Dahl]
+        publisher:
+          type: string
+          nullable: true
+          example: Puffin
+        publishDate:
+          type: string
+          nullable: true
+          example: 'October 1, 1988'
+        numberOfPages:
+          type: integer
+          nullable: true
+          example: 96
+        infoUrl:
+          type: string
+          nullable: true
+          example: https://openlibrary.org/books/OL7353617M/Fantastic_Mr._Fox
+        note:
+          type: string
+          example: Metadata bibliografi berhasil diperkaya dari Open Library
+
+    BookV2:
+      type: object
+      required: [id, isbn, title, author, category, inventory, externalMetadata]
+      properties:
+        id:
+          type: integer
+          example: 1
+        isbn:
+          type: string
+          example: '9789794613344'
+        title:
+          type: string
+          example: Sejarah dan Kebudayaan Kaili di Lembah Palu
+        author:
+          type: string
+          example: Masyhuddin Masyuda
+        category:
+          type: string
+          example: Koleksi Deposit Sulteng
+        inventory:
+          $ref: '#/components/schemas/Inventory'
+        externalMetadata:
+          $ref: '#/components/schemas/ExternalMetadata'
+
+    BookListV2Response:
+      type: object
+      required: [institution, serviceStatus, total, data]
+      properties:
+        institution:
+          type: string
+          example: Dinas Perpustakaan dan Kearsipan Provinsi Sulawesi Tengah
+        serviceStatus:
+          $ref: '#/components/schemas/ServiceStatus'
+        total:
+          type: integer
+          example: 3
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookV2'
+        openLibraryReference:
+          allOf:
+            - $ref: '#/components/schemas/ExternalMetadata'
+          description: Muncul apabila pencarian parameter isbn tidak ditemukan pada koleksi rak lokal
+
+    BookInput:
+      type: object
+      required: [isbn, category, shelf, totalStock]
+      properties:
+        isbn:
+          type: string
+          description: Nomor ISBN-10 atau ISBN-13 untuk penarikan otomatis penulis & judul dari Open Library
+          example: '9780140328721'
+        title:
+          type: string
+          description: Judul buku (opsional apabila ISBN terdaftar di Open Library)
+          example: Fantastic Mr. Fox
+        author:
+          type: string
+          description: Nama penulis (opsional, otomatis diambil dari Open Library berdasarkan ISBN)
+          example: Roald Dahl
+        category:
+          type: string
+          example: Koleksi Sastra Dunia
+        shelf:
+          type: string
+          example: Lt. 1 - Rak Sastra
+        totalStock:
+          type: integer
+          minimum: 1
+          example: 3
+        availableStock:
+          type: integer
+          minimum: 0
+          description: Opsional saat pembaruan buku (default mengikuti totalStock dikurangi buku yang sedang dipinjam)
+          example: 3
+
+    BookV1:
+      type: object
+      required: [id, isbn, title, author, category, stock]
+      properties:
+        id:
+          type: integer
+          example: 1
+        isbn:
+          type: string
+          example: '9789794613344'
+        title:
+          type: string
+          example: Sejarah dan Kebudayaan Kaili di Lembah Palu
+        author:
+          type: string
+          example: Masyhuddin Masyuda
+        category:
+          type: string
+          example: Koleksi Deposit Sulteng
+        stock:
+          type: integer
+          example: 4
+
+    Loan:
+      type: object
+      required: [id, bookId, userId, borrowerName, borrowDate, dueDate, holidayAdjusted, holidayNote, status]
+      properties:
+        id:
+          type: integer
+          example: 1
+        bookId:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 2
+        borrowerName:
+          type: string
+          example: Moh Akbar Nusantara
+        borrowDate:
+          type: string
+          format: date
+          example: '2026-11-28'
+        dueDate:
+          type: string
+          format: date
+          example: '2026-12-05'
+        returnDate:
+          type: string
+          format: date
+          nullable: true
+          example: null
+        holidayAdjusted:
+          type: boolean
+          example: false
+        holidayNote:
+          type: string
+          example: Jatuh tempo jatuh pada hari layanan Perpusda Sulteng
+        status:
+          type: string
+          enum: [borrowed, returned]
+          example: borrowed
+
+    LoanCreateInput:
+      type: object
+      required: [bookId]
+      properties:
+        bookId:
+          type: integer
+          minimum: 1
+          example: 2
+
+    LoanReturnInput:
+      type: object
+      properties:
+        returnDate:
+          type: string
+          format: date
+          description: Tanggal pengembalian opsional (default otomatis tanggal hari ini WITA)
+          example: '2026-12-02'
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Buku dengan id 99 tidak ditemukan
+
+  responses:
+    TidakValid:
+      description: Permintaan tidak valid (format JSON rusak, id bukan bilangan bulat positif, atau validasi gagal)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TidakDikenali:
+      description: Autentikasi gagal (header x-api-key atau Bearer token tidak disertakan, salah, atau kedaluwarsa)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TidakBerhak:
+      description: Otorisasi ditolak (role pengguna tidak berhak atas tindakan atau resource milik pengguna lain)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TidakDitemukan:
+      description: Resource atau endpoint yang diminta tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

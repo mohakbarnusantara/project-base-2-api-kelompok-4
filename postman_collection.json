@@ -1,0 +1,1481 @@
+{
+  "info": {
+    "name": "Final Project Kelompok 4 — API Perpusda Sulawesi Tengah",
+    "description": "Koleksi pengujian otomatis (Collection Runner) lengkap dengan skenario positif, skenario negatif/error (400, 401, 403, 404, 405), dan skenario GraphQL untuk API Layanan Katalog & Peminjaman Buku Dinas Perpustakaan dan Kearsipan Provinsi Sulawesi Tengah.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "local_url", "value": "http://localhost:3000" },
+    { "key": "api_key", "value": "perpusda-sulteng-web-2026" },
+    { "key": "token_member", "value": "" },
+    { "key": "token_admin", "value": "" },
+    { "key": "id_buku_baru", "value": "" },
+    { "key": "id_pinjam_baru", "value": "" },
+    { "key": "id_pinjam_admin", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.add({",
+          "  key: 'x-api-key',",
+          "  value: pm.collectionVariables.get('api_key')",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Pengujian Utama (TC1-TC10 Idempotent)",
+      "description": "10 skenario utama berurutan dan idempotent sesuai Modul Panduan. Mengisi token_member, token_admin, serta membersihkan data uji di akhir.",
+      "item": [
+        {
+          "name": "TC1 GET /v2/books tanpa x-api-key (Negatif 401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.remove('x-api-key');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 karena x-api-key tidak disertakan', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Body memuat field error seragam', function () {",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "TC2 GET /v2/books?title=kaili (Positif 200 + 2 Public API)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Memuat serviceStatus (Nager.Date) dan externalMetadata (Open Library)', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('institution');",
+                  "  pm.expect(body).to.have.property('serviceStatus');",
+                  "  pm.expect(body.serviceStatus).to.have.property('isOpen');",
+                  "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.data[0].title.toLowerCase()).to.include('kaili');",
+                  "  pm.expect(body.data[0]).to.have.property('inventory');",
+                  "  pm.expect(body.data[0]).to.have.property('externalMetadata');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books?title=kaili",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"],
+              "query": [{ "key": "title", "value": "kaili" }]
+            }
+          }
+        },
+        {
+          "name": "TC3 GET /v1/books (Positif 200 + Header Sunset)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan memiliki header Sunset', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.have.header('Sunset');",
+                  "  pm.expect(pm.response.headers.get('Sunset')).to.eql('Wed, 30 Jun 2027 00:00:00 GMT');",
+                  "});",
+                  "pm.test('Struktur JSON versi v1 bersifat flat dengan field stock', function () {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(data[0]).to.have.all.keys('id', 'isbn', 'title', 'author', 'category', 'stock');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v1/books",
+              "host": ["{{local_url}}"],
+              "path": ["v1", "books"]
+            }
+          }
+        },
+        {
+          "name": "TC4 POST /login sebagai member (Positif 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 Login member berhasil', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Baca payload JWT dan simpan ke token_member sesuai role', function () {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.token).to.be.a('string');",
+                  "  const b64 = data.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const payload = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));",
+                  "  pm.expect(payload.role).to.eql('member');",
+                  "  pm.collectionVariables.set('token_member', data.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"F5512520037\",\n  \"password\": \"kaili2026\"\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/login",
+              "host": ["{{local_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "TC5 POST /v2/books memakai token_member (Negatif 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden karena role member tidak berhak menambah buku', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"9780140328721\",\n  \"category\": \"Koleksi Sastra\",\n  \"shelf\": \"Lt. 1 - Rak Sastra\",\n  \"totalStock\": 2\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "TC6 POST /login sebagai admin (Positif 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 Login admin berhasil', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Baca payload JWT dan simpan ke token_admin sesuai role', function () {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.token).to.be.a('string');",
+                  "  const b64 = data.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const payload = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));",
+                  "  pm.expect(payload.role).to.eql('admin');",
+                  "  pm.collectionVariables.set('token_admin', data.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pustakawan1\",\n  \"password\": \"sulteng2026\"\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/login",
+              "host": ["{{local_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "TC7 POST /v2/books oleh admin via ISBN Open Library (Positif 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created dan terdapat header Location', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('Buku tersimpan otomatis dari Open Library dan id_buku_baru dicatat', function () {",
+                  "  const buku = pm.response.json();",
+                  "  pm.expect(buku.isbn).to.eql('9780140328721');",
+                  "  pm.expect(buku.title).to.be.a('string').and.not.empty;",
+                  "  pm.expect(buku.author).to.be.a('string').and.not.empty;",
+                  "  pm.expect(buku.inventory.availableStock).to.eql(2);",
+                  "  pm.collectionVariables.set('id_buku_baru', buku.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"9780140328721\",\n  \"category\": \"Koleksi Sastra Dunia\",\n  \"shelf\": \"Lt. 1 - Rak Sastra\",\n  \"totalStock\": 2\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "TC8 POST /v2/loans oleh member untuk buku baru (Positif 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created dan terdapat header Location', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.have.header('Location');",
+                  "});",
+                  "pm.test('Memuat dueDate hasil cek Nager.Date dan simpan id_pinjam_baru', function () {",
+                  "  const pinjam = pm.response.json();",
+                  "  pm.expect(pinjam.bookId).to.eql(Number(pm.collectionVariables.get('id_buku_baru')));",
+                  "  pm.expect(pinjam.status).to.eql('borrowed');",
+                  "  pm.expect(pinjam).to.have.property('dueDate');",
+                  "  pm.expect(pinjam).to.have.property('holidayAdjusted');",
+                  "  pm.collectionVariables.set('id_pinjam_baru', pinjam.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": {{id_buku_baru}}\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/loans",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans"]
+            }
+          }
+        },
+        {
+          "name": "TC9a PUT /v2/loans/{{id_pinjam_baru}} verifikasi kembali oleh admin (Positif 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan status berubah menjadi returned', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const pinjam = pm.response.json();",
+                  "  pm.expect(pinjam.status).to.eql('returned');",
+                  "  pm.expect(pinjam).to.have.property('returnDate');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/loans/{{id_pinjam_baru}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "{{id_pinjam_baru}}"]
+            }
+          }
+        },
+        {
+          "name": "TC9b DELETE /v2/loans/{{id_pinjam_baru}} oleh admin (Positif 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content dan body kosong', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/loans/{{id_pinjam_baru}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "{{id_pinjam_baru}}"]
+            }
+          }
+        },
+        {
+          "name": "TC10 DELETE /v2/books/{{id_buku_baru}} oleh admin — Cleanup (Positif 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content sehingga data kembali bersih (idempotent)', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books/{{id_buku_baru}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books", "{{id_buku_baru}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Skenario Negatif & Error Handling Lengkap",
+      "description": "Pengujian skenario salah (400, 401, 403, 404, 405) untuk seluruh lapisan keamanan, validasi, versioning, dan isolasi kepemilikan data.",
+      "item": [
+        {
+          "name": "NEG01 GET /v2/books dengan x-api-key salah (401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'x-api-key', value: 'kunci-palsu-tidak-terdaftar' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 API key tidak dikenal', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error).to.include('API key tidak dikenal');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "NEG02 GET /books tanpa awalan versi /v1 atau /v2 (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 dan memberi petunjuk /v1 atau /v2', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().error).to.include('/v1 atau /v2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/books",
+              "host": ["{{local_url}}"],
+              "path": ["books"]
+            }
+          }
+        },
+        {
+          "name": "NEG03 GET /v1/loans tidak tersedia di versi v1 (404 + Sunset)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 pada v1 dan tetap menyertakan header Sunset', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.response.to.have.header('Sunset');",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v1/loans",
+              "host": ["{{local_url}}"],
+              "path": ["v1", "loans"]
+            }
+          }
+        },
+        {
+          "name": "NEG04 POST /v1/books method tidak didukung di v1 (405 + Allow)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 405 Method Not Allowed dengan header Allow: GET', function () {",
+                  "  pm.response.to.have.status(405);",
+                  "  pm.response.to.have.header('Allow');",
+                  "  pm.expect(pm.response.headers.get('Allow')).to.eql('GET');",
+                  "  pm.response.to.have.header('Sunset');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": {
+              "raw": "{{local_url}}/v1/books",
+              "host": ["{{local_url}}"],
+              "path": ["v1", "books"]
+            }
+          }
+        },
+        {
+          "name": "NEG05 POST /login password salah (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Username atau password salah', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error).to.eql('Username atau password salah');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pustakawan1\",\n  \"password\": \"password-salah\"\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/login",
+              "host": ["{{local_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "NEG06 POST /login body tidak lengkap tanpa password (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pustakawan1\"\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/login",
+              "host": ["{{local_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "NEG07 POST /login body JSON rusak (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 JSON tidak valid', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('JSON yang valid');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"username\": \"pustakawan1\", "
+            },
+            "url": {
+              "raw": "{{local_url}}/login",
+              "host": ["{{local_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "NEG08 GET /login method tidak didukung (405 + Allow)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 405 dengan header Allow: POST', function () {",
+                  "  pm.response.to.have.status(405);",
+                  "  pm.expect(pm.response.headers.get('Allow')).to.eql('POST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/login",
+              "host": ["{{local_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "NEG09 POST /v2/books tanpa Bearer token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 belum login', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error).to.include('belum login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"9780140328721\",\n  \"category\": \"Sastra\",\n  \"shelf\": \"Rak A\",\n  \"totalStock\": 1\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "NEG10 DELETE /v2/books/1 dengan token JWT dipalsukan (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Tanda tangan token tidak cocok', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error).to.include('Tanda tangan token tidak cocok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidXNlcm5hbWUiOiJwYWxzdSIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTk5OTk5OTk5OX0.tandaTanganPalsu123",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books/1",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books", "1"]
+            }
+          }
+        },
+        {
+          "name": "NEG11 GET /v2/books/abc id bukan angka positif (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 id harus bilangan bulat positif', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('bilangan bulat positif');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books/abc",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books", "abc"]
+            }
+          }
+        },
+        {
+          "name": "NEG12 GET /v2/books/9999 buku tidak ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 buku tidak ditemukan', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books/9999",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books", "9999"]
+            }
+          }
+        },
+        {
+          "name": "NEG13 POST /v2/books oleh admin tanpa title & ISBN tidak dikenal (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 ketika title kosong dan ISBN tidak ada di Open Library', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"9786239998871\",\n  \"category\": \"Uji Validasi\",\n  \"shelf\": \"Rak Uji\",\n  \"totalStock\": 1\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "NEG14 PUT /v2/books/9999 buku tidak ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 saat memperbarui buku yang tidak ada', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"9789794613344\",\n  \"title\": \"Tidak Ada\",\n  \"category\": \"Uji\",\n  \"shelf\": \"Rak 1\",\n  \"totalStock\": 1\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/books/9999",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books", "9999"]
+            }
+          }
+        },
+        {
+          "name": "NEG15 DELETE /v2/books/1 buku masih berstatus borrowed (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 menolak hapus buku yang masih dipinjam', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('berstatus dipinjam');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books/1",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books", "1"]
+            }
+          }
+        },
+        {
+          "name": "NEG16 PATCH /v2/books method tidak didukung (405 + Allow)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 405 dengan header Allow: GET, POST', function () {",
+                  "  pm.response.to.have.status(405);",
+                  "  pm.expect(pm.response.headers.get('Allow')).to.eql('GET, POST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/books",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "books"]
+            }
+          }
+        },
+        {
+          "name": "NEG17 GET /v2/loans tanpa Bearer token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 belum login', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/loans",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans"]
+            }
+          }
+        },
+        {
+          "name": "NEG18 POST /v2/loans dengan bookId tidak ada (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 buku tidak ditemukan', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 9999\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/loans",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans"]
+            }
+          }
+        },
+        {
+          "name": "NEG19 POST /v2/loans dengan bookId negatif (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 bookId tidak valid', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('bilangan bulat positif');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": -5\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/loans",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans"]
+            }
+          }
+        },
+        {
+          "name": "NEG20 Setup: Admin pinjam buku 2 untuk uji isolasi (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 pinjaman milik admin dibuat', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('id_pinjam_admin', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 2\n}"
+            },
+            "url": {
+              "raw": "{{local_url}}/v2/loans",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans"]
+            }
+          }
+        },
+        {
+          "name": "NEG21 GET /v2/loans/{{id_pinjam_admin}} oleh member (403 Isolasi Pemilik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 member ditolak membuka peminjaman milik pengguna lain', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().error).to.include('tidak berhak');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+            }
+          }
+        },
+        {
+          "name": "NEG22 PUT /v2/loans/{{id_pinjam_admin}} oleh member (403 Role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 member tidak berhak verifikasi pengembalian', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().error).to.include('Role member');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": {
+              "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+            }
+          }
+        },
+        {
+          "name": "NEG23 DELETE /v2/loans/{{id_pinjam_admin}} oleh member (403 Role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 member tidak berhak menghapus peminjaman', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().error).to.include('Role member');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+            }
+          }
+        },
+        {
+          "name": "NEG23b Cleanup: Admin DELETE /v2/loans/{{id_pinjam_admin}} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 data uji pinjaman admin dibersihkan', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+            }
+          }
+        },
+        {
+          "name": "NEG24 PUT /v2/loans/9999 transaksi tidak ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 transaksi tidak ditemukan', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": {
+              "raw": "{{local_url}}/v2/loans/9999",
+              "host": ["{{local_url}}"],
+              "path": ["v2", "loans", "9999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Demo & Skenario Salah GraphQL (/graphql)",
+      "description": "Skenario positif related data serta skenario gagal (errors) pada GraphQL.",
+      "item": [
+        {
+          "name": "GQL1 Query Buku + Related Loans + ExternalMetadata (Positif)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 tanpa errors', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.undefined;",
+                  "  pm.expect(body.data.books).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  books(title: \"kaili\") {\n    id\n    isbn\n    title\n    author\n    inventory {\n      shelf\n      availableStock\n    }\n    externalMetadata {\n      source\n      found\n      note\n    }\n    loans {\n      id\n      borrowerName\n      dueDate\n      status\n    }\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL2 Query Loans + Related Book (Positif)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan loans berisi relasi book', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.undefined;",
+                  "  pm.expect(body.data.loans).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  loans {\n    id\n    borrowerName\n    borrowDate\n    dueDate\n    status\n    book {\n      id\n      title\n      author\n    }\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL_NEG1 Query field tidak ada di schema (Negatif errors)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan field errors menolak field tidak terdaftar', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  books {\n    title\n    hargaBuku\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL_NEG2 Query book(id: 9999) tidak ditemukan (Negatif errors)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200, ada errors, dan data.book bernilai null', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.data.book).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  book(id: 9999) {\n    id\n    title\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL_NEG3 Query loans tanpa token (Negatif errors 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan field errors menolak query loans tanpa login', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.errors[0].message).to.include('belum login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  loans {\n    id\n    borrowerName\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL_NEG4 Mutation createLoan tanpa token (Negatif errors 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan field errors menolak mutation tanpa login', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.errors[0].message).to.include('belum login');",
+                  "  pm.expect(body.data.createLoan).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation {\n  createLoan(bookId: 2) {\n    id\n    dueDate\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL_NEG5 Mutation addBook dengan token member (Negatif errors 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 dan field errors menolak role member', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.errors[0].message).to.include('Role member tidak berhak');",
+                  "  pm.expect(body.data.addBook).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation {\n  addBook(isbn: \"9780140328721\", title: \"Uji\", category: \"Sastra\", shelf: \"Rak 1\", totalStock: 1) {\n    id\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "GQL_NEG6 GET /graphql method tidak didukung (405 + Allow)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 405 dengan header Allow: POST', function () {",
+                  "  pm.response.to.have.status(405);",
+                  "  pm.expect(pm.response.headers.get('Allow')).to.eql('POST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_url}}/graphql",
+              "host": ["{{local_url}}"],
+              "path": ["graphql"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
