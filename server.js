@@ -112,7 +112,6 @@ function bacaBody(req) {
   });
 }
 
-// ---------- helper request & waktu ----------
 function normalisasiIsbn(isbn) {
   return String(isbn || '').replace(/[-\s]/g, '').trim().toUpperCase();
 }
@@ -476,8 +475,6 @@ async function hitungJatuhTempoKerja(tanggalPinjam) {
   };
 }
 
-
-
 // ---------- penerjemah bentuk versi (/v1 vs /v2) ----------
 function bentukBukuV1(buku) {
   return {
@@ -488,6 +485,290 @@ function bentukBukuV1(buku) {
     category: buku.category,
     stock: buku.availableStock
   };
+}
+
+async function bentukBukuV2(buku) {
+  const externalMetadata = await ambilMetadataOpenLibrary(buku.isbn);
+  return {
+    id: buku.id,
+    isbn: buku.isbn,
+    title: buku.title,
+    author: buku.author,
+    category: buku.category,
+    inventory: {
+      shelf: buku.shelf,
+      totalStock: buku.totalStock,
+      availableStock: buku.availableStock
+    },
+    externalMetadata: externalMetadata
+  };
+}
+
+// ---------- logika bisnis buku ----------
+async function siapkanDataBukuBersih(input, bukuLama = null) {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    throw buatError(400, 'Body data buku harus berupa object JSON');
+  }
+
+  const objekInventory = input.inventory && typeof input.inventory === 'object' && !Array.isArray(input.inventory)
+    ? input.inventory
+    : null;
+
+  const isbnMentah = typeof input.isbn === 'string' ? input.isbn.trim() : '';
+  const kategoriMentah = typeof input.category === 'string' ? input.category.trim() : '';
+  const rakMentah = objekInventory && typeof objekInventory.shelf === 'string'
+    ? objekInventory.shelf.trim()
+    : (typeof input.shelf === 'string' ? input.shelf.trim() : '');
+
+  const totalStokMentah = objekInventory && objekInventory.totalStock !== undefined
+    ? Number(objekInventory.totalStock)
+    : Number(input.totalStock);
+
+  const kurang = [];
+  if (!isbnMentah) kurang.push('isbn');
+  if (!kategoriMentah) kurang.push('category');
+  if (!rakMentah) kurang.push('shelf');
+  if (kurang.length > 0) {
+    throw buatError(400, `Field wajib belum diisi: ${kurang.join(', ')}`);
+  }
+
+  const isbnBersih = normalisasiIsbn(isbnMentah);
+  if (!/^[0-9]{9}[0-9X]$|^[0-9]{13}$/.test(isbnBersih)) {
+    throw buatError(400, 'Format isbn tidak valid (gunakan ISBN-10 atau ISBN-13)');
+  }
+
+  if (!Number.isInteger(totalStokMentah) || totalStokMentah < 1) {
+    throw buatError(400, 'totalStock harus berupa bilangan bulat positif minimal 1');
+  }
+
+  const judulManual = typeof input.title === 'string' ? input.title.trim() : '';
+  const penulisManual = typeof input.author === 'string' ? input.author.trim() : '';
+
+  let judulAkhir = judulManual;
+  let penulisAkhir = penulisManual;
+
+  if (!judulAkhir || !penulisAkhir) {
+    const metadata = await ambilMetadataOpenLibrary(isbnBersih);
+    if (!judulAkhir && metadata.found && metadata.title) {
+      judulAkhir = metadata.title.trim();
+    }
+    if (!penulisAkhir && metadata.found && metadata.authors.length > 0) {
+      penulisAkhir = metadata.authors.join(', ');
+    }
+  }
+
+  if (!judulAkhir) {
+    throw buatError(400, 'Judul buku (title) tidak ditemukan di Open Library dan wajib diisi secara manual');
+  }
+  if (!penulisAkhir) {
+    penulisAkhir = bukuLama ? bukuLama.author : 'Penulis Tidak Diketahui';
+  }
+
+  const adaAvailableInput = (objekInventory && objekInventory.availableStock !== undefined)
+    || input.availableStock !== undefined;
+
+  let availableStockAkhir;
+  if (adaAvailableInput) {
+    availableStockAkhir = objekInventory && objekInventory.availableStock !== undefined
+      ? Number(objekInventory.availableStock)
+      : Number(input.availableStock);
+
+    if (!Number.isInteger(availableStockAkhir) || availableStockAkhir < 0 || availableStockAkhir > totalStokMentah) {
+      throw buatError(400, 'availableStock harus berupa bilangan bulat antara 0 hingga totalStock');
+    }
+  } else if (bukuLama) {
+    const sedangDipinjam = Math.max(0, bukuLama.totalStock - bukuLama.availableStock);
+    if (totalStokMentah < sedangDipinjam) {
+      throw buatError(400, `totalStock tidak boleh lebih kecil dari jumlah buku yang sedang dipinjam (${sedangDipinjam})`);
+    }
+    availableStockAkhir = totalStokMentah - sedangDipinjam;
+  } else {
+    availableStockAkhir = totalStokMentah;
+  }
+
+  return {
+    isbn: isbnBersih,
+    title: judulAkhir,
+    author: penulisAkhir,
+    category: kategoriMentah,
+    shelf: rakMentah,
+    totalStock: totalStokMentah,
+    availableStock: availableStockAkhir
+  };
+}
+
+async function tambahDataBuku(input) {
+  const bersih = await siapkanDataBukuBersih(input, null);
+  const daftarBuku = await bacaDataBuku();
+  const idBaru = daftarBuku.length === 0 ? 1 : Math.max(...daftarBuku.map((b) => b.id)) + 1;
+  const bukuBaru = { id: idBaru, ...bersih };
+
+  daftarBuku.push(bukuBaru);
+  await simpanDataBuku(daftarBuku);
+  return bukuBaru;
+}
+
+async function ubahDataBuku(id, input) {
+  const daftarBuku = await bacaDataBuku();
+  const index = daftarBuku.findIndex((b) => b.id === id);
+  if (index === -1) {
+    throw buatError(404, `Buku dengan id ${id} tidak ditemukan`);
+  }
+
+  const bersih = await siapkanDataBukuBersih(input, daftarBuku[index]);
+  daftarBuku[index] = { id: id, ...bersih };
+  await simpanDataBuku(daftarBuku);
+  return daftarBuku[index];
+}
+
+async function hapusDataBuku(id) {
+  const daftarBuku = await bacaDataBuku();
+  const index = daftarBuku.findIndex((b) => b.id === id);
+  if (index === -1) {
+    throw buatError(404, `Buku dengan id ${id} tidak ditemukan`);
+  }
+
+  const daftarPeminjaman = await bacaDataPeminjaman();
+  const masihDipinjam = daftarPeminjaman.some((p) => p.bookId === id && p.status === 'borrowed');
+  if (masihDipinjam) {
+    throw buatError(400, `Buku dengan id ${id} tidak dapat dihapus karena masih berstatus dipinjam`);
+  }
+
+  daftarBuku.splice(index, 1);
+  await simpanDataBuku(daftarBuku);
+}
+
+// ---------- logika bisnis peminjaman ----------
+async function tambahDataPeminjaman(input, pengguna) {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    throw buatError(400, 'Body peminjaman harus berupa object JSON yang memuat bookId');
+  }
+
+  const bookId = Number(input.bookId);
+  if (!Number.isInteger(bookId) || bookId < 1) {
+    throw buatError(400, 'bookId harus berupa bilangan bulat positif');
+  }
+
+  const daftarBuku = await bacaDataBuku();
+  const indexBuku = daftarBuku.findIndex((b) => b.id === bookId);
+  if (indexBuku === -1) {
+    throw buatError(404, `Buku dengan id ${bookId} tidak ditemukan`);
+  }
+
+  const buku = daftarBuku[indexBuku];
+  if (buku.availableStock < 1) {
+    throw buatError(400, `Stok buku "${buku.title}" sedang habis (availableStock: 0)`);
+  }
+
+  const borrowDate = tanggalHariIniWita();
+  const infoJatuhTempo = await hitungJatuhTempoKerja(borrowDate);
+
+  daftarBuku[indexBuku] = {
+    ...buku,
+    availableStock: buku.availableStock - 1
+  };
+  await simpanDataBuku(daftarBuku);
+
+  const daftarPeminjaman = await bacaDataPeminjaman();
+  const idBaru = daftarPeminjaman.length === 0 ? 1 : Math.max(...daftarPeminjaman.map((p) => p.id)) + 1;
+
+  const peminjamanBaru = {
+    id: idBaru,
+    bookId: buku.id,
+    userId: Number(pengguna.sub),
+    borrowerName: pengguna.fullName || pengguna.username,
+    borrowDate: borrowDate,
+    dueDate: infoJatuhTempo.dueDate,
+    holidayAdjusted: infoJatuhTempo.holidayAdjusted,
+    holidayNote: infoJatuhTempo.holidayNote,
+    status: 'borrowed'
+  };
+
+  daftarPeminjaman.push(peminjamanBaru);
+  await simpanDataPeminjaman(daftarPeminjaman);
+  return peminjamanBaru;
+}
+
+async function kembalikanDataPeminjaman(id, bodyOpsional) {
+  if (bodyOpsional !== null && (typeof bodyOpsional !== 'object' || Array.isArray(bodyOpsional))) {
+    throw buatError(400, 'Body pengembalian harus berupa object JSON');
+  }
+
+  const daftarPeminjaman = await bacaDataPeminjaman();
+  const indexPinjam = daftarPeminjaman.findIndex((p) => p.id === id);
+  if (indexPinjam === -1) {
+    throw buatError(404, `Transaksi peminjaman dengan id ${id} tidak ditemukan`);
+  }
+
+  const pinjam = daftarPeminjaman[indexPinjam];
+  if (pinjam.status === 'returned') {
+    throw buatError(400, `Transaksi peminjaman dengan id ${id} sudah berstatus returned`);
+  }
+
+  const returnDate = bodyOpsional && typeof bodyOpsional.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bodyOpsional.returnDate)
+    ? bodyOpsional.returnDate
+    : tanggalHariIniWita();
+
+  const daftarBuku = await bacaDataBuku();
+  const indexBuku = daftarBuku.findIndex((b) => b.id === pinjam.bookId);
+  if (indexBuku !== -1) {
+    const buku = daftarBuku[indexBuku];
+    daftarBuku[indexBuku] = {
+      ...buku,
+      availableStock: Math.min(buku.totalStock, buku.availableStock + 1)
+    };
+    await simpanDataBuku(daftarBuku);
+  }
+
+  daftarPeminjaman[indexPinjam] = {
+    ...pinjam,
+    returnDate: returnDate,
+    status: 'returned'
+  };
+  await simpanDataPeminjaman(daftarPeminjaman);
+  return daftarPeminjaman[indexPinjam];
+}
+
+async function hapusDataPeminjaman(id) {
+  const daftarPeminjaman = await bacaDataPeminjaman();
+  const indexPinjam = daftarPeminjaman.findIndex((p) => p.id === id);
+  if (indexPinjam === -1) {
+    throw buatError(404, `Transaksi peminjaman dengan id ${id} tidak ditemukan`);
+  }
+
+  const pinjam = daftarPeminjaman[indexPinjam];
+  if (pinjam.status === 'borrowed') {
+    const daftarBuku = await bacaDataBuku();
+    const indexBuku = daftarBuku.findIndex((b) => b.id === pinjam.bookId);
+    if (indexBuku !== -1) {
+      const buku = daftarBuku[indexBuku];
+      daftarBuku[indexBuku] = {
+        ...buku,
+        availableStock: Math.min(buku.totalStock, buku.availableStock + 1)
+      };
+      await simpanDataBuku(daftarBuku);
+    }
+  }
+
+  daftarPeminjaman.splice(indexPinjam, 1);
+  await simpanDataPeminjaman(daftarPeminjaman);
+}
+
+function saringKoleksiBuku(daftarBuku, { title, isbn, category }) {
+  let hasil = daftarBuku;
+  if (title) {
+    const kataKunci = title.trim().toLowerCase();
+    hasil = hasil.filter((b) => b.title.toLowerCase().includes(kataKunci));
+  }
+  if (isbn) {
+    const targetIsbn = normalisasiIsbn(isbn);
+    hasil = hasil.filter((b) => normalisasiIsbn(b.isbn) === targetIsbn);
+  }
+  if (category) {
+    const targetKategori = category.trim().toLowerCase();
+    hasil = hasil.filter((b) => b.category.toLowerCase().includes(targetKategori));
+  }
+  return hasil;
 }
 
 // ---------- handler REST ----------
@@ -523,6 +804,155 @@ async function tanganiLogin(req, res) {
   });
 }
 
+async function tanganiBukuV1(req, res, url, alamat) {
+  if (alamat.length === 1) {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint /v1/books (versi lama hanya baca)`);
+    }
+
+    const daftarBuku = await bacaDataBuku();
+    const tersaring = saringKoleksiBuku(daftarBuku, {
+      title: url.searchParams.get('title'),
+      isbn: url.searchParams.get('isbn'),
+      category: url.searchParams.get('category')
+    });
+    return kirimJSON(res, 200, tersaring.map(bentukBukuV1));
+  }
+
+  const id = Number(alamat[1]);
+  if (!Number.isInteger(id) || id < 1) {
+    return kirimError(res, 400, 'id harus berupa bilangan bulat positif');
+  }
+
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint /v1/books/:id`);
+  }
+
+  const daftarBuku = await bacaDataBuku();
+  const buku = daftarBuku.find((b) => b.id === id);
+  if (!buku) {
+    return kirimError(res, 404, `Buku dengan id ${id} tidak ditemukan`);
+  }
+
+  kirimJSON(res, 200, bentukBukuV1(buku));
+}
+
+async function daftarBukuV2(req, res, url) {
+  const queryTitle = url.searchParams.get('title');
+  const queryIsbn = url.searchParams.get('isbn');
+  const queryCategory = url.searchParams.get('category');
+
+  const [daftarBuku, serviceStatus] = await Promise.all([
+    bacaDataBuku(),
+    statusLayananHariIni()
+  ]);
+
+  const tersaring = saringKoleksiBuku(daftarBuku, {
+    title: queryTitle,
+    isbn: queryIsbn,
+    category: queryCategory
+  });
+
+  const dataV2 = await Promise.all(tersaring.map((buku) => bentukBukuV2(buku)));
+
+  const respons = {
+    institution: NAMA_INSTITUSI,
+    serviceStatus: serviceStatus,
+    total: dataV2.length,
+    data: dataV2
+  };
+
+  if (queryIsbn && dataV2.length === 0) {
+    const referensi = await ambilMetadataOpenLibrary(queryIsbn);
+    respons.openLibraryReference = {
+      ...referensi,
+      note: referensi.found
+        ? 'Buku belum tersedia di rak lokal Perpusda Sulteng, menampilkan referensi dari Open Library'
+        : referensi.note
+    };
+  }
+
+  kirimJSON(res, 200, respons);
+}
+
+async function detailBukuV2(req, res, id) {
+  const daftarBuku = await bacaDataBuku();
+  const buku = daftarBuku.find((b) => b.id === id);
+  if (!buku) {
+    return kirimError(res, 404, `Buku dengan id ${id} tidak ditemukan`);
+  }
+  kirimJSON(res, 200, await bentukBukuV2(buku));
+}
+
+async function tambahBukuV2(req, res) {
+  const input = await bacaBody(req);
+  const bukuBaru = await tambahDataBuku(input);
+  res.setHeader('Location', `/v2/books/${bukuBaru.id}`);
+  kirimJSON(res, 201, await bentukBukuV2(bukuBaru));
+}
+
+async function ubahBukuV2(req, res, id) {
+  const input = await bacaBody(req);
+  const bukuDiperbarui = await ubahDataBuku(id, input);
+  kirimJSON(res, 200, await bentukBukuV2(bukuDiperbarui));
+}
+
+async function hapusBukuV2(req, res, id) {
+  await hapusDataBuku(id);
+  res.writeHead(204);
+  res.end();
+}
+
+async function daftarPeminjamanV2(req, res, url, pengguna) {
+  let daftar = await bacaDataPeminjaman();
+
+  if (pengguna.role !== 'admin') {
+    daftar = daftar.filter((p) => p.userId === Number(pengguna.sub));
+  }
+
+  const filterStatus = url.searchParams.get('status');
+  if (filterStatus) {
+    daftar = daftar.filter((p) => p.status === filterStatus);
+  }
+
+  kirimJSON(res, 200, daftar);
+}
+
+async function detailPeminjamanV2(req, res, id, pengguna) {
+  const daftar = await bacaDataPeminjaman();
+  const pinjam = daftar.find((p) => p.id === id);
+  if (!pinjam) {
+    return kirimError(res, 404, `Transaksi peminjaman dengan id ${id} tidak ditemukan`);
+  }
+
+  if (pengguna.role !== 'admin' && pinjam.userId !== Number(pengguna.sub)) {
+    return kirimError(res, 403, 'Anda tidak berhak mengakses data peminjaman milik anggota lain');
+  }
+
+  kirimJSON(res, 200, pinjam);
+}
+
+async function tambahPeminjamanV2(req, res, pengguna) {
+  const input = await bacaBody(req);
+  const pinjamBaru = await tambahDataPeminjaman(input, pengguna);
+  res.setHeader('Location', `/v2/loans/${pinjamBaru.id}`);
+  kirimJSON(res, 201, pinjamBaru);
+}
+
+async function kembalikanPeminjamanV2(req, res, id) {
+  const bodyOpsional = await bacaBody(req);
+  const pinjamDiperbarui = await kembalikanDataPeminjaman(id, bodyOpsional);
+  kirimJSON(res, 200, pinjamDiperbarui);
+}
+
+async function hapusPeminjamanV2(req, res, id) {
+  await hapusDataPeminjaman(id);
+  res.writeHead(204);
+  res.end();
+}
+
 // ---------- router ----------
 async function router(req, res) {
   const url = new URL(req.url, 'http://localhost');
@@ -535,36 +965,89 @@ async function router(req, res) {
     return tanganiLogin(req, res);
   }
 
-  if (segmen[0] !== 'books' || segmen.length > 2) {
-    return kirimError(res, 404, 'Endpoint tidak ditemukan');
+  // Seluruh endpoint REST wajib diawali versi /v1 atau /v2
+  const versi = segmen[0];
+  if (versi !== 'v1' && versi !== 'v2') {
+    return kirimError(res, 404, 'Alamat REST harus diawali /v1 atau /v2');
   }
 
-  const daftarBuku = await bacaDataBuku();
+  const alamat = segmen.slice(1);
 
-  if (segmen.length === 1) {
-    if (req.method !== 'GET') {
-      res.setHeader('Allow', 'GET');
-      return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint /books`);
+  if (versi === 'v1') {
+    res.setHeader('Sunset', new Date(TANGGAL_V1_BERAKHIR).toUTCString());
+    if (alamat[0] === 'books' && alamat.length >= 1 && alamat.length <= 2) {
+      return tanganiBukuV1(req, res, url, alamat);
     }
-    return kirimJSON(res, 200, daftarBuku.map(bentukBukuV1));
+    return kirimError(res, 404, 'Endpoint tidak ditemukan pada versi v1. Gunakan /v2/books atau /v2/loans');
   }
 
-  const id = Number(segmen[1]);
-  if (!Number.isInteger(id) || id < 1) {
-    return kirimError(res, 400, 'id harus berupa bilangan bulat positif');
+  // Routing /v2/books
+  if (alamat[0] === 'books' && alamat.length >= 1 && alamat.length <= 2) {
+    if (alamat.length === 1) {
+      if (req.method === 'GET') return daftarBukuV2(req, res, url);
+      if (req.method === 'POST') {
+        wajibPeran(bacaPengguna(req), ['admin']);
+        return tambahBukuV2(req, res);
+      }
+      res.setHeader('Allow', 'GET, POST');
+      return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint ini`);
+    }
+
+    const idBuku = Number(alamat[1]);
+    if (!Number.isInteger(idBuku) || idBuku < 1) {
+      return kirimError(res, 400, 'id harus berupa bilangan bulat positif');
+    }
+
+    if (req.method === 'GET') return detailBukuV2(req, res, idBuku);
+    if (req.method === 'PUT') {
+      wajibPeran(bacaPengguna(req), ['admin']);
+      return ubahBukuV2(req, res, idBuku);
+    }
+    if (req.method === 'DELETE') {
+      wajibPeran(bacaPengguna(req), ['admin']);
+      return hapusBukuV2(req, res, idBuku);
+    }
+    res.setHeader('Allow', 'GET, PUT, DELETE');
+    return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint ini`);
   }
 
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint /books/:id`);
+  // Routing /v2/loans
+  if (alamat[0] === 'loans' && alamat.length >= 1 && alamat.length <= 2) {
+    if (alamat.length === 1) {
+      if (req.method === 'GET') {
+        const pengguna = wajibPeran(bacaPengguna(req), ['admin', 'member']);
+        return daftarPeminjamanV2(req, res, url, pengguna);
+      }
+      if (req.method === 'POST') {
+        const pengguna = wajibPeran(bacaPengguna(req), ['admin', 'member']);
+        return tambahPeminjamanV2(req, res, pengguna);
+      }
+      res.setHeader('Allow', 'GET, POST');
+      return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint ini`);
+    }
+
+    const idPinjam = Number(alamat[1]);
+    if (!Number.isInteger(idPinjam) || idPinjam < 1) {
+      return kirimError(res, 400, 'id harus berupa bilangan bulat positif');
+    }
+
+    if (req.method === 'GET') {
+      const pengguna = wajibPeran(bacaPengguna(req), ['admin', 'member']);
+      return detailPeminjamanV2(req, res, idPinjam, pengguna);
+    }
+    if (req.method === 'PUT') {
+      wajibPeran(bacaPengguna(req), ['admin']);
+      return kembalikanPeminjamanV2(req, res, idPinjam);
+    }
+    if (req.method === 'DELETE') {
+      wajibPeran(bacaPengguna(req), ['admin']);
+      return hapusPeminjamanV2(req, res, idPinjam);
+    }
+    res.setHeader('Allow', 'GET, PUT, DELETE');
+    return kirimError(res, 405, `Method ${req.method} tidak didukung pada endpoint ini`);
   }
 
-  const buku = daftarBuku.find((b) => b.id === id);
-  if (!buku) {
-    return kirimError(res, 404, `Buku dengan id ${id} tidak ditemukan`);
-  }
-
-  return kirimJSON(res, 200, bentukBukuV1(buku));
+  return kirimError(res, 404, 'Endpoint tidak ditemukan');
 }
 
 // ---------- server ----------
