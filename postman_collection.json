@@ -5,13 +5,34 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "local_url", "value": "http://localhost:3000" },
-    { "key": "api_key", "value": "perpusda-sulteng-web-2026" },
-    { "key": "token_member", "value": "" },
-    { "key": "token_admin", "value": "" },
-    { "key": "id_buku_baru", "value": "" },
-    { "key": "id_pinjam_baru", "value": "" },
-    { "key": "id_pinjam_admin", "value": "" }
+    {
+      "key": "local_url",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "api_key",
+      "value": "perpusda-sulteng-web-2026"
+    },
+    {
+      "key": "token_member",
+      "value": ""
+    },
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "id_buku_baru",
+      "value": ""
+    },
+    {
+      "key": "id_pinjam_baru",
+      "value": ""
+    },
+    {
+      "key": "id_pinjam_admin",
+      "value": ""
+    }
   ],
   "event": [
     {
@@ -64,8 +85,13 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -99,9 +125,19 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books?title=kaili",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"],
-              "query": [{ "key": "title", "value": "kaili" }]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "kaili"
+                }
+              ]
             }
           }
         },
@@ -132,8 +168,13 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v1/books",
-              "host": ["{{local_url}}"],
-              "path": ["v1", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v1",
+                "books"
+              ]
             }
           }
         },
@@ -162,15 +203,24 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"F5512520037\",\n  \"password\": \"kaili2026\"\n}"
             },
             "url": {
               "raw": "{{local_url}}/login",
-              "host": ["{{local_url}}"],
-              "path": ["login"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           }
         },
@@ -193,18 +243,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isbn\": \"9780140328721\",\n  \"category\": \"Koleksi Sastra\",\n  \"shelf\": \"Lt. 1 - Rak Sastra\",\n  \"totalStock\": 2\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -233,15 +299,24 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"pustakawan1\",\n  \"password\": \"sulteng2026\"\n}"
             },
             "url": {
               "raw": "{{local_url}}/login",
-              "host": ["{{local_url}}"],
-              "path": ["login"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           }
         },
@@ -272,18 +347,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isbn\": \"9780140328721\",\n  \"category\": \"Koleksi Sastra Dunia\",\n  \"shelf\": \"Lt. 1 - Rak Sastra\",\n  \"totalStock\": 2\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -314,18 +405,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bookId\": {{id_buku_baru}}\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/loans",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans"
+              ]
             }
           }
         },
@@ -350,18 +457,35 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{}"
             },
             "url": {
               "raw": "{{local_url}}/v2/loans/{{id_pinjam_baru}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "{{id_pinjam_baru}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "{{id_pinjam_baru}}"
+              ]
             }
           }
         },
@@ -384,14 +508,26 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/loans/{{id_pinjam_baru}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "{{id_pinjam_baru}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "{{id_pinjam_baru}}"
+              ]
             }
           }
         },
@@ -414,14 +550,26 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books/{{id_buku_baru}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books", "{{id_buku_baru}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books",
+                "{{id_buku_baru}}"
+              ]
             }
           }
         }
@@ -461,8 +609,13 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -487,8 +640,12 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/books",
-              "host": ["{{local_url}}"],
-              "path": ["books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "books"
+              ]
             }
           }
         },
@@ -514,8 +671,13 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v1/loans",
-              "host": ["{{local_url}}"],
-              "path": ["v1", "loans"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v1",
+                "loans"
+              ]
             }
           }
         },
@@ -539,12 +701,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
             "url": {
               "raw": "{{local_url}}/v1/books",
-              "host": ["{{local_url}}"],
-              "path": ["v1", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v1",
+                "books"
+              ]
             }
           }
         },
@@ -566,15 +741,24 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"pustakawan1\",\n  \"password\": \"password-salah\"\n}"
             },
             "url": {
               "raw": "{{local_url}}/login",
-              "host": ["{{local_url}}"],
-              "path": ["login"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           }
         },
@@ -596,15 +780,24 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"pustakawan1\"\n}"
             },
             "url": {
               "raw": "{{local_url}}/login",
-              "host": ["{{local_url}}"],
-              "path": ["login"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           }
         },
@@ -626,15 +819,24 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{ \"username\": \"pustakawan1\", "
             },
             "url": {
               "raw": "{{local_url}}/login",
-              "host": ["{{local_url}}"],
-              "path": ["login"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           }
         },
@@ -659,8 +861,12 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/login",
-              "host": ["{{local_url}}"],
-              "path": ["login"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           }
         },
@@ -682,15 +888,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isbn\": \"9780140328721\",\n  \"category\": \"Sastra\",\n  \"shelf\": \"Rak A\",\n  \"totalStock\": 1\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -725,8 +941,14 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books/1",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books", "1"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books",
+                "1"
+              ]
             }
           }
         },
@@ -751,8 +973,14 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books/abc",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books", "abc"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books",
+                "abc"
+              ]
             }
           }
         },
@@ -777,8 +1005,14 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books/9999",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books", "9999"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books",
+                "9999"
+              ]
             }
           }
         },
@@ -801,18 +1035,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isbn\": \"9786239998871\",\n  \"category\": \"Uji Validasi\",\n  \"shelf\": \"Rak Uji\",\n  \"totalStock\": 1\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -835,18 +1085,35 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isbn\": \"9789794613344\",\n  \"title\": \"Tidak Ada\",\n  \"category\": \"Uji\",\n  \"shelf\": \"Rak 1\",\n  \"totalStock\": 1\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/books/9999",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books", "9999"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books",
+                "9999"
+              ]
             }
           }
         },
@@ -869,14 +1136,26 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books/1",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books", "1"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books",
+                "1"
+              ]
             }
           }
         },
@@ -901,8 +1180,13 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/books",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "books"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "books"
+              ]
             }
           }
         },
@@ -927,8 +1211,13 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/loans",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans"
+              ]
             }
           }
         },
@@ -951,18 +1240,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bookId\": 9999\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/loans",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans"
+              ]
             }
           }
         },
@@ -985,18 +1290,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bookId\": -5\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/loans",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans"
+              ]
             }
           }
         },
@@ -1019,18 +1340,34 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bookId\": 2\n}"
             },
             "url": {
               "raw": "{{local_url}}/v2/loans",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans"
+              ]
             }
           }
         },
@@ -1053,14 +1390,26 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "{{id_pinjam_admin}}"
+              ]
             }
           }
         },
@@ -1083,15 +1432,35 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
             "url": {
               "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "{{id_pinjam_admin}}"
+              ]
             }
           }
         },
@@ -1114,14 +1483,26 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "{{id_pinjam_admin}}"
+              ]
             }
           }
         },
@@ -1143,14 +1524,26 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{local_url}}/v2/loans/{{id_pinjam_admin}}",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "{{id_pinjam_admin}}"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "{{id_pinjam_admin}}"
+              ]
             }
           }
         },
@@ -1173,15 +1566,35 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_admin}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
             "url": {
               "raw": "{{local_url}}/v2/loans/9999",
-              "host": ["{{local_url}}"],
-              "path": ["v2", "loans", "9999"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "v2",
+                "loans",
+                "9999"
+              ]
             }
           }
         }
@@ -1212,21 +1625,38 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query {\n  books(title: \"kaili\") {\n    id\n    isbn\n    title\n    author\n    inventory {\n      shelf\n      availableStock\n    }\n    externalMetadata {\n      source\n      found\n      note\n    }\n    loans {\n      id\n      borrowerName\n      dueDate\n      status\n    }\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query {\\n  books(title: \\\"kaili\\\") {\\n    id\\n    isbn\\n    title\\n    author\\n    inventory {\\n      shelf\\n      availableStock\\n    }\\n    externalMetadata {\\n      source\\n      found\\n      note\\n    }\\n    loans {\\n      id\\n      borrowerName\\n      dueDate\\n      status\\n    }\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1251,21 +1681,38 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query {\n  loans {\n    id\n    borrowerName\n    borrowDate\n    dueDate\n    status\n    book {\n      id\n      title\n      author\n    }\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query {\\n  loans {\\n    id\\n    borrowerName\\n    borrowDate\\n    dueDate\\n    status\\n    book {\\n      id\\n      title\\n      author\\n    }\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1288,18 +1735,29 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query {\n  books {\n    title\n    hargaBuku\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query {\\n  books {\\n    title\\n    hargaBuku\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1323,18 +1781,29 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query {\n  book(id: 9999) {\n    id\n    title\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query {\\n  book(id: 9999) {\\n    id\\n    title\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1358,18 +1827,29 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query {\n  loans {\n    id\n    borrowerName\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query {\\n  loans {\\n    id\\n    borrowerName\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1394,18 +1874,29 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation {\n  createLoan(bookId: 2) {\n    id\n    dueDate\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation {\\n  createLoan(bookId: 2) {\\n    id\\n    dueDate\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1431,21 +1922,38 @@
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token_member}}", "type": "string" }]
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_member}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation {\n  addBook(isbn: \"9780140328721\", title: \"Uji\", category: \"Sastra\", shelf: \"Rak 1\", totalStock: 1) {\n    id\n  }\n}",
-                "variables": ""
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation {\\n  addBook(isbn: \\\"9780140328721\\\", title: \\\"Uji\\\", category: \\\"Sastra\\\", shelf: \\\"Rak 1\\\", totalStock: 1) {\\n    id\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         },
@@ -1470,8 +1978,12 @@
             "header": [],
             "url": {
               "raw": "{{local_url}}/graphql",
-              "host": ["{{local_url}}"],
-              "path": ["graphql"]
+              "host": [
+                "{{local_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
             }
           }
         }
