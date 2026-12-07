@@ -63,7 +63,7 @@ async function kirimPermintaan(method, jalur, bodyObj = null, pakaiToken = false
   }
 
   if (res.status === 204) {
-    return { gagalJaringan: false, status: 204, data: null, headers: res.headers };
+    return { gagalJaringan: false, status: 204, ok: true, data: null, headers: res.headers };
   }
 
   let data = null;
@@ -301,8 +301,106 @@ async function menuTambahBuku(rl) {
   cetakBukuRingkas(buku);
 }
 
+async function menuUbahBuku(rl) {
+  console.log('\n--- [Menu 6] Perbarui Data Buku (Khusus Admin) ---');
+
+  if (!sesiMasihBerlaku()) {
+    console.log('[401 Unauthorized] Akses ditolak: Anda belum login. Silakan login terlebih dahulu pada Menu 1.');
+    return;
+  }
+
+  if (payloadPengguna.role !== 'admin') {
+    console.log(`[403 Forbidden] Akses ditolak: Role "${payloadPengguna.role}" tidak berhak memperbarui data buku (khusus admin/Pustakawan).`);
+    return;
+  }
+
+  const idTeks = (await rl.question('Masukkan ID Buku yang ingin diperbarui: ')).trim();
+  const idBuku = Number(idTeks);
+  if (!Number.isInteger(idBuku) || idBuku < 1) {
+    console.log('[400] ID buku harus berupa bilangan bulat positif.');
+    return;
+  }
+
+  const cek = await kirimPermintaan('GET', `/v2/books/${idBuku}`, null, false);
+  if (cek.gagalJaringan) {
+    console.log(`[Network Error] ${cek.pesanError}`);
+    return;
+  }
+  if (!cek.ok) {
+    console.log(`[${cek.status}] Buku tidak dapat dimuat: ${cek.data.error}`);
+    return;
+  }
+
+  const lama = cek.data;
+  const rakLama = lama.inventory ? lama.inventory.shelf : lama.shelf;
+  const stokLama = lama.inventory ? lama.inventory.totalStock : lama.totalStock;
+
+  console.log('\nTekan Enter untuk mempertahankan nilai lama:');
+  const isbn = (await rl.question(`ISBN [${lama.isbn}]           : `)).trim() || lama.isbn;
+  const title = (await rl.question(`Judul [${lama.title}]         : `)).trim() || lama.title;
+  const author = (await rl.question(`Penulis [${lama.author}]      : `)).trim() || lama.author;
+  const category = (await rl.question(`Kategori [${lama.category}]   : `)).trim() || lama.category;
+  const shelf = (await rl.question(`Lokasi Rak [${rakLama}]       : `)).trim() || rakLama;
+  const stokInput = (await rl.question(`Stok Total [${stokLama}]      : `)).trim();
+  const totalStock = stokInput === '' ? stokLama : Number(stokInput);
+
+  const hasil = await kirimPermintaan('PUT', `/v2/books/${idBuku}`, {
+    isbn,
+    title,
+    author,
+    category,
+    shelf,
+    totalStock
+  }, true);
+
+  if (hasil.gagalJaringan) {
+    console.log(`[Network Error] ${hasil.pesanError}`);
+    return;
+  }
+  if (!hasil.ok) {
+    console.log(`[${hasil.status}] Gagal memperbarui buku: ${hasil.data.error}`);
+    return;
+  }
+
+  console.log('\n[200 OK] Data buku berhasil diperbarui!');
+  cetakBukuRingkas(hasil.data);
+}
+
+async function menuHapusBuku(rl) {
+  console.log('\n--- [Menu 7] Hapus Koleksi Buku (Khusus Admin) ---');
+
+  if (!sesiMasihBerlaku()) {
+    console.log('[401 Unauthorized] Akses ditolak: Anda belum login. Silakan login terlebih dahulu pada Menu 1.');
+    return;
+  }
+
+  if (payloadPengguna.role !== 'admin') {
+    console.log(`[403 Forbidden] Akses ditolak: Role "${payloadPengguna.role}" tidak berhak menghapus buku (khusus admin/Pustakawan).`);
+    return;
+  }
+
+  const idTeks = (await rl.question('Masukkan ID Buku yang ingin dihapus: ')).trim();
+  const idBuku = Number(idTeks);
+  if (!Number.isInteger(idBuku) || idBuku < 1) {
+    console.log('[400] ID buku harus berupa bilangan bulat positif.');
+    return;
+  }
+
+  const hasil = await kirimPermintaan('DELETE', `/v2/books/${idBuku}`, null, true);
+  if (hasil.gagalJaringan) {
+    console.log(`[Network Error] ${hasil.pesanError}`);
+    return;
+  }
+  if (!hasil.ok) {
+    console.log(`[${hasil.status}] Gagal menghapus buku: ${hasil.data.error}`);
+    return;
+  }
+
+  console.log(`\n[204 No Content] Buku dengan ID #${idBuku} berhasil dihapus dari katalog.`);
+}
+
 async function menuKembalikanBuku(rl) {
-  console.log('\n--- [Menu 6] Verifikasi Pengembalian Buku (Khusus Admin) ---');
+  console.log('\n--- [Menu 8] Verifikasi Pengembalian Buku (Khusus Admin) ---');
 
   if (!sesiMasihBerlaku()) {
     console.log('[401 Unauthorized] Akses ditolak: Anda belum login. Silakan login terlebih dahulu pada Menu 1.');
@@ -333,6 +431,39 @@ async function menuKembalikanBuku(rl) {
 
   const p = hasil.data;
   console.log(`\n[200 OK] Buku pada transaksi #${p.id} berhasil dikembalikan pada ${p.returnDate} (status: ${p.status}).`);
+}
+
+async function menuHapusPeminjaman(rl) {
+  console.log('\n--- [Menu 9] Hapus Transaksi Peminjaman (Khusus Admin) ---');
+
+  if (!sesiMasihBerlaku()) {
+    console.log('[401 Unauthorized] Akses ditolak: Anda belum login. Silakan login terlebih dahulu pada Menu 1.');
+    return;
+  }
+
+  if (payloadPengguna.role !== 'admin') {
+    console.log(`[403 Forbidden] Akses ditolak: Role "${payloadPengguna.role}" tidak berhak menghapus transaksi peminjaman.`);
+    return;
+  }
+
+  const idTeks = (await rl.question('Masukkan ID Transaksi Peminjaman yang ingin dihapus: ')).trim();
+  const idPinjam = Number(idTeks);
+  if (!Number.isInteger(idPinjam) || idPinjam < 1) {
+    console.log('[400] ID peminjaman harus berupa bilangan bulat positif.');
+    return;
+  }
+
+  const hasil = await kirimPermintaan('DELETE', `/v2/loans/${idPinjam}`, null, true);
+  if (hasil.gagalJaringan) {
+    console.log(`[Network Error] ${hasil.pesanError}`);
+    return;
+  }
+  if (!hasil.ok) {
+    console.log(`[${hasil.status}] Gagal menghapus peminjaman: ${hasil.data.error}`);
+    return;
+  }
+
+  console.log(`\n[204 No Content] Transaksi peminjaman #${idPinjam} berhasil dihapus.`);
 }
 
 async function main() {
@@ -367,11 +498,14 @@ async function main() {
     console.log('3. Pinjam Buku (POST /v2/loans)');
     console.log('4. Lihat Riwayat Peminjaman (GET /v2/loans)');
     console.log('5. Tambah Buku Baru — Khusus Admin (POST /v2/books)');
-    console.log('6. Verifikasi Pengembalian Buku — Khusus Admin (PUT /v2/loans/:id)');
-    console.log('7. Logout Sesi');
+    console.log('6. Perbarui Data Buku — Khusus Admin (PUT /v2/books/:id)');
+    console.log('7. Hapus Buku — Khusus Admin (DELETE /v2/books/:id)');
+    console.log('8. Verifikasi Pengembalian Buku — Khusus Admin (PUT /v2/loans/:id)');
+    console.log('9. Hapus Transaksi Peminjaman — Khusus Admin (DELETE /v2/loans/:id)');
+    console.log('10. Logout Sesi');
     console.log('0. Keluar');
 
-    const pilihan = (await rl.question('Pilih menu (0-7): ')).trim();
+    const pilihan = (await rl.question('Pilih menu (0-10): ')).trim();
 
     switch (pilihan) {
       case '1':
@@ -390,9 +524,18 @@ async function main() {
         await menuTambahBuku(rl);
         break;
       case '6':
-        await menuKembalikanBuku(rl);
+        await menuUbahBuku(rl);
         break;
       case '7':
+        await menuHapusBuku(rl);
+        break;
+      case '8':
+        await menuKembalikanBuku(rl);
+        break;
+      case '9':
+        await menuHapusPeminjaman(rl);
+        break;
+      case '10':
         tokenAktif = null;
         payloadPengguna = null;
         console.log('\n[Info] Sesi berhasil logout.');
@@ -402,7 +545,7 @@ async function main() {
         console.log('\nTerima kasih telah menggunakan layanan Perpusda Sulteng.');
         break;
       default:
-        console.log('\nPilihan tidak valid, silakan masukkan angka 0 sampai 7.');
+        console.log('\nPilihan tidak valid, silakan masukkan angka 0 sampai 10.');
     }
   }
 
