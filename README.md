@@ -5,6 +5,15 @@ Proyek akhir (**Evaluasi Sub-CPMK 5 / Project Based Learning 2**) mata kuliah **
 Sistem ini menyediakan layanan **RESTful API (`/v1` & `/v2`)** dan **GraphQL (`/graphql`)** untuk pengelolaan koleksi buku umum serta koleksi deposit daerah pada **Dinas Perpustakaan dan Kearsipan Provinsi Sulawesi Tengah (Perpusda Sulteng)**, Jl. Bantilan, Kota Palu.
 
 ---
+## 👥 Kelompok 4
+
+| No | Nama Anggota | NIM |
+| ----- | ----- | ----- |
+| 1 | Moh Akbar Nusantara | F5512520037 |
+| 2 | HUMAIRA ISLAMI RISYA ADAM | F5512510006 |
+| 3 | BAGUS ALDY PUTRA | F5512510009 |
+| 4 | ANDHIN ANGGRAINI BANTULU | F5512510010 |
+| 5 | CUT SAFIRA | F5512510022 |
 
 ## 1. Spesifikasi Teknologi & Arsitektur
 
