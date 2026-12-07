@@ -43,5 +43,52 @@
     "holidayAdjusted": false,
     "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
     "status": "borrowed"
+  },
+  {
+    "id": 5,
+    "bookId": 5,
+    "userId": 2,
+    "borrowerName": "Moh Akbar Nusantara",
+    "borrowDate": "2026-12-07",
+    "dueDate": "2026-12-14",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "returned",
+    "returnDate": "2026-12-07"
+  },
+  {
+    "id": 6,
+    "bookId": 4,
+    "userId": 3,
+    "borrowerName": "CUT SAFIRA",
+    "borrowDate": "2026-12-07",
+    "dueDate": "2026-12-14",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "borrowed"
+  },
+  {
+    "id": 7,
+    "bookId": 2,
+    "userId": 2,
+    "borrowerName": "Moh Akbar Nusantara",
+    "borrowDate": "2026-12-08",
+    "dueDate": "2026-12-15",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "returned",
+    "returnDate": "2026-12-08"
+  },
+  {
+    "id": 8,
+    "bookId": 2,
+    "userId": 1,
+    "borrowerName": "Pustakawan Utama Perpusda",
+    "borrowDate": "2026-12-08",
+    "dueDate": "2026-12-15",
+    "holidayAdjusted": false,
+    "holidayNote": "Jatuh tempo jatuh pada hari layanan Perpusda Sulteng",
+    "status": "returned",
+    "returnDate": "2026-12-08"
   }
 ]

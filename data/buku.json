@@ -37,6 +37,26 @@
     "category": "Rekayasa Perangkat Lunak",
     "shelf": "Lt. 1 - Rak Komputer & Pemrograman",
     "totalStock": 3,
+    "availableStock": 2
+  },
+  {
+    "id": 5,
+    "isbn": "9780201633610",
+    "title": "Design Patterns",
+    "author": "Erich Gamma, John Vlissides, Richard Helm, Ralph Johnson, Johnson, Ralph",
+    "category": "Rekayasa Perangkat Lunak",
+    "shelf": "Lt. 1 - Rak Komputer & Pemrograman",
+    "totalStock": 4,
+    "availableStock": 4
+  },
+  {
+    "id": 6,
+    "isbn": "9786022584124",
+    "title": "Koleksi Geografi & Ekologi Palu",
+    "author": "Penulis Tidak Diketahui",
+    "category": "Koleksi Deposit Sulteng",
+    "shelf": "Lt. 2 - Rak Referensi Daerah",
+    "totalStock": 3,
     "availableStock": 3
   }
 ]
